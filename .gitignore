@@ -1,0 +1,31 @@
+# Build outputs & local toolchains
+/.tools/
+/.npm-cache/
+/bin/
+/dist/
+/node_modules/
+/app/target/
+/media/target/
+/rtc/target/
+/LanWindowReview.exe
+/WebView2Loader.dll
+
+# Local dev caches & temp verification dirs
+/.impeccable/
+/.verify-native-lock-*/
+
+# Local-only documents & legacy preview screenshots
+/preview/
+/局域网窗口共享与原片审查 PRD.docx
+
+# Privacy & runtime secrets safeguard
+*.cer
+*.pem
+*.key
+*.pfx
+.env
+.env.*
+devices.json
+last-share.json
+desktop-ui.json
+preferences.json

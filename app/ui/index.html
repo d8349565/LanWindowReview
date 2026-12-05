@@ -1,0 +1,1882 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-mica="true">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>局域网窗口共享</title>
+  <style>
+    :root {
+      font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Microsoft YaHei UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color-scheme: dark light;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 10px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --window-bg: rgba(28, 32, 31, 0.62);
+      --window-bg-opaque: #1c201f;
+      --pane-bg: rgba(34, 39, 38, 0.72);
+      --pane-border: rgba(255, 255, 255, 0.075);
+      --card-bg: rgba(255, 255, 255, 0.052);
+      --card-bg-hover: rgba(255, 255, 255, 0.082);
+      --card-bg-subtle: rgba(255, 255, 255, 0.032);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --control-bg: rgba(255, 255, 255, 0.065);
+      --control-bg-hover: rgba(255, 255, 255, 0.105);
+      --control-border: rgba(255, 255, 255, 0.11);
+      --input-bg: rgba(20, 24, 23, 0.68);
+      --ink: #f3f7f5;
+      --ink-secondary: #a4b2ac;
+      --ink-tertiary: #7b8983;
+      --accent: #55dfa9;
+      --accent-hover: #73e8ba;
+      --accent-active: #3ec893;
+      --accent-ink: #071911;
+      --accent-soft: rgba(85, 223, 169, 0.14);
+      --accent-border: rgba(85, 223, 169, 0.34);
+      --warn: #f4ce84;
+      --warn-bg: rgba(244, 206, 132, 0.14);
+      --warn-border: rgba(244, 206, 132, 0.32);
+      --danger: #ff9c92;
+      --danger-bg: rgba(255, 130, 120, 0.15);
+      --danger-border: rgba(255, 130, 120, 0.34);
+      --nav-hover: rgba(255, 255, 255, 0.06);
+      --nav-active: rgba(255, 255, 255, 0.085);
+      --divider: rgba(255, 255, 255, 0.075);
+      --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.18);
+      --shadow-flyout: 0 8px 28px rgba(0, 0, 0, 0.42);
+      --toast-bg: #252c2a;
+      --select-option-bg: #232927;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --window-bg: rgba(243, 245, 244, 0.66);
+      --window-bg-opaque: #f3f5f4;
+      --pane-bg: rgba(255, 255, 255, 0.78);
+      --pane-border: rgba(0, 0, 0, 0.075);
+      --card-bg: rgba(255, 255, 255, 0.86);
+      --card-bg-hover: rgba(255, 255, 255, 0.98);
+      --card-bg-subtle: rgba(247, 249, 248, 0.82);
+      --card-border: rgba(0, 0, 0, 0.075);
+      --control-bg: rgba(255, 255, 255, 0.9);
+      --control-bg-hover: rgba(245, 248, 247, 1);
+      --control-border: rgba(0, 0, 0, 0.12);
+      --input-bg: rgba(255, 255, 255, 0.95);
+      --ink: #181d1b;
+      --ink-secondary: #586460;
+      --ink-tertiary: #7b8783;
+      --accent: #0f7b58;
+      --accent-hover: #0c684a;
+      --accent-active: #09563d;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(15, 123, 88, 0.11);
+      --accent-border: rgba(15, 123, 88, 0.30);
+      --warn: #8a5600;
+      --warn-bg: rgba(245, 180, 50, 0.18);
+      --warn-border: rgba(202, 138, 4, 0.32);
+      --danger: #b91c1c;
+      --danger-bg: rgba(220, 38, 38, 0.10);
+      --danger-border: rgba(220, 38, 38, 0.28);
+      --nav-hover: rgba(0, 0, 0, 0.042);
+      --nav-active: rgba(0, 0, 0, 0.062);
+      --divider: rgba(0, 0, 0, 0.07);
+      --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.04);
+      --shadow-flyout: 0 8px 24px rgba(0, 0, 0, 0.14);
+      --toast-bg: #ffffff;
+      --select-option-bg: #ffffff;
+    }
+
+    html[data-mica="false"] {
+      --window-bg: var(--window-bg-opaque);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--window-bg);
+      color: var(--ink);
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    button, input, select { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* WinUI 3 / Magpie NavigationView Shell */
+    .shell {
+      display: grid;
+      grid-template-columns: 212px minmax(0, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px 12px;
+      gap: 4px;
+      min-height: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 14px;
+    }
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      flex: none;
+    }
+    .brand-copy { min-width: 0; display: grid; gap: 1px; }
+    .brand-title { font-size: 14px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; }
+    .brand-ver { font-size: 11px; color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1 1 auto;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 120ms ease;
+    }
+    .nav-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%) scaleY(0);
+      width: 3px;
+      height: 16px;
+      border-radius: 99px;
+      background: var(--accent);
+      transition: transform 160ms var(--ease-out);
+    }
+    .nav-item:hover { background: var(--nav-hover); }
+    .nav-item[aria-current="page"] {
+      background: var(--nav-active);
+      font-weight: 600;
+    }
+    .nav-item[aria-current="page"]::before { transform: translateY(-50%) scaleY(1); }
+    .nav-item svg {
+      width: 17px;
+      height: 17px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.88;
+    }
+    .nav-item[aria-current="page"] svg { color: var(--accent); opacity: 1; }
+    .nav-badge {
+      margin-left: auto;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sidebar-foot {
+      display: grid;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--divider);
+    }
+
+    .live-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--card-bg-subtle);
+      border: 1px solid var(--card-border);
+      font-size: 12px;
+      color: var(--ink-secondary);
+      min-width: 0;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-tertiary);
+      flex: none;
+    }
+    .live-pill[data-state="sharing"] .live-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .live-pill[data-state="warn"] .live-dot { background: var(--warn); }
+    .live-pill span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tray-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 32px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+    .tray-btn:hover { background: var(--nav-hover); color: var(--ink); }
+    .tray-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Main Content Pane (WinUI 3 Layer) */
+    .main-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: var(--pane-bg);
+      border-top: 1px solid var(--pane-border);
+      border-left: 1px solid var(--pane-border);
+      border-top-left-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .scroll-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 24px 28px 32px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--control-border) transparent;
+    }
+
+    .page-inner {
+      max-width: 820px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .page-section:not([hidden]) {
+      display: grid;
+      gap: 14px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .page-title {
+      font-size: 24px;
+      font-weight: 640;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    /* Global InfoBar (WinUI 3 style) */
+    .infobar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--ink);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .infobar[data-kind="error"] {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+    }
+    .infobar-copy { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .infobar-copy svg { width: 17px; height: 17px; flex: none; fill: none; stroke: var(--warn); stroke-width: 1.8; }
+    .infobar[data-kind="error"] .infobar-copy svg { stroke: var(--danger); }
+    .infobar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+    /* WinUI 3 Fluent Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 13px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--radius-sm);
+      background: var(--control-bg);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--control-bg-hover); }
+    .btn:active:not(:disabled) { opacity: 0.86; }
+    .btn:disabled { opacity: 0.44; cursor: default; }
+    .btn svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+    .btn-primary {
+      border-color: transparent;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 600;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:active:not(:disabled) { background: var(--accent-active); opacity: 1; }
+
+    .btn-danger {
+      border-color: var(--danger-border);
+      background: var(--danger-bg);
+      color: var(--danger);
+      font-weight: 560;
+    }
+    .btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+
+    .btn-subtle {
+      border-color: transparent;
+      background: transparent;
+      color: var(--accent);
+    }
+    .btn-subtle:hover:not(:disabled) { background: var(--accent-soft); }
+
+    /* Magpie / WinUI 3 SettingsCard */
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 620;
+      color: var(--ink-secondary);
+      margin-top: 8px;
+      margin-bottom: -6px;
+      padding-left: 2px;
+    }
+    .page-header + .group-label { margin-top: 0; }
+
+    .card-stack {
+      display: grid;
+      gap: 4px;
+    }
+
+    .settings-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 62px;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      box-shadow: var(--shadow-card);
+    }
+    .settings-card.column {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+    .card-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .card-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--control-bg);
+      border: 1px solid var(--card-border);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .card-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .card-icon.accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .card-text { min-width: 0; display: grid; gap: 2px; }
+    .card-title { font-size: 13.5px; font-weight: 560; line-height: 1.3; }
+    .card-desc { font-size: 12px; color: var(--ink-secondary); line-height: 1.4; }
+    .card-right { display: flex; align-items: center; gap: 8px; flex: none; }
+
+    /* WinUI 3 ToggleSwitch */
+    .toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: pointer;
+    }
+    .toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 40px;
+      height: 22px;
+      margin: 0;
+      cursor: pointer;
+    }
+    .toggle-track {
+      width: 40px;
+      height: 20px;
+      border-radius: 99px;
+      border: 1px solid var(--ink-tertiary);
+      background: transparent;
+      position: relative;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--ink-secondary);
+      transition: transform 160ms var(--ease-out), background-color 140ms ease;
+    }
+    .toggle input:checked + .toggle-track {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .toggle input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(20px);
+      background: var(--accent-ink);
+    }
+    .toggle input:disabled + .toggle-track { opacity: 0.45; cursor: default; }
+    .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* WinUI 3 ComboBox & TextBox */
+    select.fluent-select,
+    input.fluent-input {
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--control-border);
+      border-bottom-width: 1.5px;
+      border-radius: var(--radius-sm);
+      background: var(--input-bg);
+      color: var(--ink);
+      font-size: 13px;
+      outline: none;
+    }
+    select.fluent-select { min-width: 190px; max-width: 310px; cursor: pointer; }
+    select.fluent-select option { background: var(--select-option-bg); color: var(--ink); }
+    input.fluent-input { width: 100%; -webkit-user-select: text; user-select: text; }
+    input.fluent-input:focus, select.fluent-select:focus { border-bottom-color: var(--accent); }
+    select.fluent-select:disabled { opacity: 0.48; cursor: default; }
+
+    /* Hero Sharing Card */
+    .hero-card {
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--accent-border);
+      background: linear-gradient(135deg, var(--accent-soft), var(--card-bg) 62%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hero-meta { min-width: 0; display: grid; gap: 5px; }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 650;
+    }
+    .status-chip[data-kind="warn"] {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+    .hero-window {
+      font-size: 18px;
+      font-weight: 640;
+      letter-spacing: -0.015em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hero-sub {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Phone Pairing / Connect Card */
+    .connect-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 20px;
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      align-items: center;
+    }
+    .connect-card.no-qr { grid-template-columns: minmax(0, 1fr); }
+    .qr-box {
+      width: 146px;
+      height: 146px;
+      padding: 9px;
+      border-radius: 12px;
+      background: #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+    .qr-box img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+
+    .connect-details { display: grid; gap: 12px; min-width: 0; }
+    .code-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+    .pair-code {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      line-height: 1.1;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .url-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .url-field {
+      display: block;
+      height: 34px;
+      line-height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--control-border);
+      border-radius: var(--radius-sm);
+      background: var(--input-bg);
+      color: var(--ink);
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 12.5px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .connect-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Window Picker List */
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      max-width: 280px;
+    }
+    .search-wrap input { padding-left: 30px; }
+    .search-wrap svg {
+      position: absolute;
+      left: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: var(--ink-tertiary);
+      stroke-width: 1.8;
+      pointer-events: none;
+    }
+
+    .item-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 4px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+    .window-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: var(--card-bg-subtle);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 110ms ease, border-color 110ms ease;
+    }
+    .window-row:hover:not(:disabled) {
+      background: var(--card-bg-hover);
+      border-color: var(--accent-border);
+    }
+    .window-row:disabled { opacity: 0.45; cursor: default; }
+    .window-row-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .window-row-title span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .window-row-cta {
+      font-size: 12px;
+      color: var(--accent);
+      opacity: 0;
+      flex: none;
+      transition: opacity 120ms ease;
+    }
+    .window-row:hover:not(:disabled) .window-row-cta,
+    .window-row:focus-visible .window-row-cta { opacity: 1; }
+
+    /* Device & Media Rows */
+    .entity-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+    .entity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+    }
+    .entity-row[data-owner="true"] {
+      border-color: var(--accent-border);
+      background: linear-gradient(90deg, var(--accent-soft), var(--card-bg) 55%);
+    }
+    .entity-main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 auto; }
+    .entity-info { min-width: 0; display: grid; gap: 2px; }
+    .entity-name {
+      font-size: 13.5px;
+      font-weight: 580;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .entity-sub {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .entity-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--control-bg);
+      color: var(--ink-secondary);
+    }
+    .role-badge.owner { background: var(--accent-soft); color: var(--accent); }
+    .role-badge.pending { background: var(--warn-bg); color: var(--warn); }
+    .role-badge.online { color: var(--ink); }
+
+    .empty-box {
+      padding: 28px 18px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--control-border);
+      text-align: center;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+    }
+
+    /* Segmented Theme Picker */
+    .segmented {
+      display: inline-grid;
+      grid-template-columns: repeat(3, auto);
+      gap: 3px;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+    }
+    .segmented button {
+      height: 26px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 12.5px;
+      font-weight: 520;
+      cursor: pointer;
+    }
+    .segmented button[aria-checked="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-weight: 620;
+    }
+
+    /* About Card */
+    .about-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+    }
+    .about-card img { width: 48px; height: 48px; border-radius: 11px; flex: none; }
+
+    /* Floating Toast */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 20px;
+      z-index: 20;
+      max-width: 380px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+      background: var(--toast-bg);
+      color: var(--ink);
+      font-size: 13px;
+      box-shadow: var(--shadow-flyout);
+      pointer-events: none;
+    }
+    .toast[data-error="true"] {
+      border-color: var(--danger-border);
+      color: var(--danger);
+    }
+
+    @media (max-width: 840px) {
+      .scroll-body { padding: 20px 20px 28px; }
+      .connect-card { gap: 14px; padding: 14px 16px; }
+      .qr-box { width: 122px; height: 122px; padding: 7px; }
+      select.fluent-select { min-width: 170px; max-width: 240px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="主导航">
+      <div class="brand">
+        <img src="/logo-64.png" alt="" onerror="this.style.visibility='hidden'">
+        <div class="brand-copy">
+          <span class="brand-title">窗口共享</span>
+          <span class="brand-ver" id="app-version">v0.1.14</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-orientation="vertical">
+        <button class="nav-item" type="button" data-page="home" aria-current="page">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8m-4-3v3"/></svg>
+          <span>主页</span>
+        </button>
+        <button class="nav-item" type="button" data-page="devices">
+          <svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg>
+          <span>设备</span>
+          <span class="nav-badge" id="nav-device-count" hidden>0</span>
+        </button>
+        <button class="nav-item" type="button" data-page="media">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>
+          <span>原片</span>
+          <span class="nav-badge" id="nav-grant-count" hidden>0</span>
+        </button>
+        <button class="nav-item" type="button" data-page="settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="live-pill" id="sidebar-status" data-state="idle">
+          <span class="live-dot"></span>
+          <span id="sidebar-status-text">正在启动…</span>
+        </div>
+        <button class="tray-btn" id="btn-minimize-tray" type="button" title="隐藏主窗口到系统托盘，共享继续在后台运行">
+          <svg viewBox="0 0 24 24"><path d="M5 18h14M12 5v9m-3.5-3.5L12 14l3.5-3.5"/></svg>
+          <span>最小化到托盘</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-pane">
+      <div class="scroll-body">
+        <div class="page-inner">
+          <!-- Global Approval Banner -->
+          <div class="infobar" id="approval-bar" hidden>
+            <div class="infobar-copy">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+              <span id="approval-text">有设备请求接管控制。</span>
+            </div>
+            <div class="infobar-actions">
+              <button class="btn btn-primary" id="btn-approve" type="button">批准接手</button>
+              <button class="btn" id="btn-deny" type="button">拒绝</button>
+            </div>
+          </div>
+
+          <!-- Global Host / Network Alert Banner -->
+          <div class="infobar" id="alert-bar" data-kind="error" hidden>
+            <div class="infobar-copy">
+              <svg viewBox="0 0 24 24"><path d="M10.3 3.8 1.8 18.4A2 2 0 0 0 3.5 21.4h17a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z"/><path d="M12 9v4m0 4h.01"/></svg>
+              <span id="alert-text"></span>
+            </div>
+            <div class="infobar-actions">
+              <button class="btn btn-primary" id="btn-retry-host" type="button" hidden>重试启动</button>
+              <button class="btn btn-primary" id="btn-goto-network" type="button" hidden>选择局域网</button>
+            </div>
+          </div>
+
+          <!-- PAGE 1: HOME / SHARING -->
+          <section id="page-home" class="page-section">
+            <div class="page-header">
+              <h1 class="page-title">主页</h1>
+              <span class="status-chip" id="home-status-chip" data-kind="idle">尚未共享</span>
+            </div>
+
+            <!-- Active Sharing View -->
+            <div id="sharing-view" class="card-stack" style="gap: 14px;" hidden>
+              <div class="hero-card">
+                <div class="hero-meta">
+                  <span class="status-chip" id="hero-state-chip">正在共享</span>
+                  <div class="hero-window" id="hero-window-title">—</div>
+                  <div class="hero-sub">
+                    <span id="hero-control-line">等待手机连接</span>
+                    <span id="hero-switch-scope"></span>
+                  </div>
+                </div>
+                <button class="btn btn-danger" id="btn-stop-share" type="button">
+                  <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                  <span>结束共享</span>
+                </button>
+              </div>
+
+              <div class="connect-card" id="connect-card">
+                <div class="qr-box" id="qr-box" hidden>
+                  <img id="qr-img" alt="手机配对二维码">
+                </div>
+                <div class="connect-details">
+                  <div>
+                    <div class="card-title">手机或平板连接</div>
+                    <div class="card-desc" id="connect-hint">扫码或在浏览器打开下方地址，输入一次性六位配对码。</div>
+                  </div>
+                  <div class="code-row" id="code-row" hidden>
+                    <span class="pair-code" id="pair-code-text">000 000</span>
+                    <span class="card-desc">一次性有效 · 3 分钟后过期</span>
+                  </div>
+                  <div class="url-bar">
+                    <div class="url-field" id="share-url-text" title="局域网连接地址">—</div>
+                    <button class="btn" id="btn-copy-url" type="button">
+                      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      <span id="copy-url-label">复制地址</span>
+                    </button>
+                  </div>
+                  <div class="connect-actions">
+                    <button class="btn btn-primary" id="btn-new-code" type="button">添加设备</button>
+                    <button class="btn btn-subtle" id="btn-trust-shortcut" type="button" hidden>首次连接需要安装信任证书 →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Idle Window Selection View -->
+            <div id="select-view" class="card-stack" style="gap: 12px;">
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon accent">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="13" height="10" rx="2"/><rect x="8" y="10" width="13" height="10" rx="2"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">允许手机远程切换窗口</div>
+                    <div class="card-desc">开启后，获得控制的设备可在网页端浏览并切换电脑上的应用窗口，下次启动自动记住此设置。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <label class="toggle" aria-label="允许手机远程切换窗口">
+                    <input id="toggle-window-switch" type="checkbox">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-card column">
+                <div class="picker-head">
+                  <div class="card-text">
+                    <div class="card-title">点选一个窗口开始共享</div>
+                    <div class="card-desc" id="picker-subtitle">正在查找上次共享的窗口…</div>
+                  </div>
+                  <div class="card-right">
+                    <div class="search-wrap">
+                      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                      <input id="window-search" class="fluent-input" type="text" placeholder="筛选窗口…">
+                    </div>
+                    <button class="btn" id="btn-refresh-windows" type="button">
+                      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
+                      <span>刷新</span>
+                    </button>
+                  </div>
+                </div>
+                <ul class="item-list" id="window-list"></ul>
+                <div class="empty-box" id="window-empty" hidden>
+                  <span>当前没有可共享的桌面窗口，打开目标应用后点击「刷新」。</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PAGE 2: DEVICES -->
+          <section id="page-devices" class="page-section" hidden>
+            <div class="page-header">
+              <h1 class="page-title">设备</h1>
+              <button class="btn btn-primary" id="btn-devices-add" type="button" hidden>添加设备</button>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-left">
+                <div class="card-icon accent">
+                  <svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                </div>
+                <div class="card-text">
+                  <div class="card-title">多设备控制权策略</div>
+                  <div class="card-desc">控制两台及以上设备同时连接时的操作权切换规则。</div>
+                </div>
+              </div>
+              <div class="card-right">
+                <select id="select-control-policy" class="fluent-select" aria-label="多设备接管方式">
+                  <option value="direct">直接接管（点击即切换，默认）</option>
+                  <option value="approve">需要批准（电脑端或控制端同意）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="group-label">已配对设备</div>
+            <ul class="entity-list" id="device-list"></ul>
+            <div class="empty-box" id="device-empty">
+              <span>还没有已配对设备。开始共享后在「主页」扫码或输入六位配对码即可加入。</span>
+            </div>
+          </section>
+
+          <!-- PAGE 3: ORIGINAL MEDIA -->
+          <section id="page-media" class="page-section" hidden>
+            <div class="page-header">
+              <h1 class="page-title">原片</h1>
+              <div class="card-right">
+                <button class="btn btn-primary" id="btn-add-file" type="button">
+                  <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                  <span>添加视频</span>
+                </button>
+                <button class="btn" id="btn-add-folder" type="button">
+                  <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                  <span>添加导出目录</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-card">
+              <div class="card-left">
+                <div class="card-icon">
+                  <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>
+                </div>
+                <div class="card-text">
+                  <div class="card-title">无损原片直传审查</div>
+                  <div class="card-desc">授权单个视频或导出目录后，手机/平板可随时按原始画质流畅播放审片，结束共享时自动撤销授权。</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="group-label">本次已授权的原片与目录</div>
+            <ul class="entity-list" id="grant-list"></ul>
+            <div class="empty-box" id="grant-empty">
+              <span>尚未添加原片。点击右上角「添加视频」或「添加导出目录」授权给已配对设备。</span>
+            </div>
+          </section>
+
+          <!-- PAGE 4: SETTINGS -->
+          <section id="page-settings" class="page-section" hidden>
+            <div class="page-header">
+              <h1 class="page-title">设置</h1>
+            </div>
+
+            <div class="group-label">外观与系统托盘</div>
+            <div class="card-stack">
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">应用主题</div>
+                    <div class="card-desc">默认自动跟随 Windows 11 系统深/浅色与 Mica 云母材质。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <div class="segmented" id="theme-group" role="radiogroup" aria-label="应用主题">
+                    <button type="button" role="radio" data-theme-pref="system" aria-checked="true">跟随系统</button>
+                    <button type="button" role="radio" data-theme-pref="dark" aria-checked="false">深色</button>
+                    <button type="button" role="radio" data-theme-pref="light" aria-checked="false">浅色</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M5 18h14M12 5v9m-3.5-3.5L12 14l3.5-3.5"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">关闭窗口时最小化到系统托盘</div>
+                    <div class="card-desc">开启后点击右上角关闭按钮会隐藏至通知区域，保持共享不中断。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <label class="toggle" aria-label="关闭窗口时最小化到系统托盘">
+                    <input id="toggle-close-tray" type="checkbox" checked>
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M4 17V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 15h8"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">启动时自动最小化到托盘</div>
+                    <div class="card-desc">打开程序后直接在后台恢复上次共享并驻留托盘图标。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <label class="toggle" aria-label="启动时自动最小化到托盘">
+                    <input id="toggle-start-min" type="checkbox">
+                    <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="group-label">局域网与安全证书</div>
+            <div class="card-stack">
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">手机所在的局域网</div>
+                    <div class="card-desc" id="network-desc">自动识别主局域网；多网卡环境下可手动指定。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <select id="select-interface" class="fluent-select" aria-label="手机所在的局域网"></select>
+                  <button class="btn" id="btn-refresh-net" type="button">刷新</button>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V7l-8-4z"/><path d="m9 12 2 2 4-4"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">局域网加密信任证书</div>
+                    <div class="card-desc">首次连接前，将「信任证书.cer」传到手机/平板并设为信任即可使用 HTTPS 加密连接。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <button class="btn" id="btn-open-cert" type="button" disabled>打开证书位置</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="group-label">Windows 声音</div>
+            <div class="card-stack">
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">本机输出设备</div>
+                    <div class="card-desc">远端接管音频时用于控制本机扬声器静音的默认设备。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <select id="select-speaker" class="fluent-select" aria-label="本机输出设备"></select>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">远端听到的应用声源</div>
+                    <div class="card-desc" id="audio-status-desc">默认跟随当前共享窗口；可单独指定某个应用进程发声。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <select id="select-audio-source" class="fluent-select" aria-label="远端听到的应用声源" disabled></select>
+                </div>
+              </div>
+
+              <div class="settings-card">
+                <div class="card-left">
+                  <div class="card-icon">
+                    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  </div>
+                  <div class="card-text">
+                    <div class="card-title">恢复静音前状态</div>
+                    <div class="card-desc">若上次异常退出导致扬声器仍静音，可一键恢复。</div>
+                  </div>
+                </div>
+                <div class="card-right">
+                  <button class="btn" id="btn-recover-audio" type="button" disabled>恢复声音设置</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="group-label">关于</div>
+            <div class="about-card">
+              <img src="/logo-256.png" alt="" onerror="this.style.visibility='hidden'">
+              <div class="card-text">
+                <div class="card-title">局域网窗口共享 · <span id="about-version">0.1.14</span></div>
+                <div class="card-desc">低延迟 Windows 11 局域网窗口远程控制与无损原片审查主程序，原生支持系统托盘与多设备协作。</div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const state = {
+      page: "home",
+      host: null,
+      interfaces: [],
+      defaultAddress: "",
+      selectedNetwork: "",
+      windows: [],
+      audioDevices: [],
+      selectedAudioDeviceId: "",
+      shareAction: "",
+      pairCodeBusy: false,
+      needsNetwork: false,
+      pendingWindow: null,
+      resumeAfterNetwork: false,
+      hostExited: false,
+      startupMessage: "正在查找上次共享的窗口…",
+      prefs: { theme: "system", closeToTray: true, startMinimized: false },
+      panelPid: 0,
+      toastTimer: 0,
+      copyTimer: 0,
+    };
+
+    function postIpc(msg) {
+      if (window.ipc && typeof window.ipc.postMessage === "function") {
+        window.ipc.postMessage(JSON.stringify(msg));
+      }
+    }
+
+    function sendHost(payload) {
+      postIpc({ kind: "host", payload });
+    }
+
+    function showToast(text, error = false) {
+      if (!text) return;
+      const node = $("toast");
+      clearTimeout(state.toastTimer);
+      node.textContent = text;
+      node.dataset.error = String(Boolean(error));
+      node.hidden = false;
+      state.toastTimer = setTimeout(() => { node.hidden = true; }, error ? 5200 : 3200);
+    }
+
+    function switchPage(page) {
+      state.page = page;
+      for (const btn of document.querySelectorAll(".nav-item[data-page]")) {
+        if (btn.dataset.page === page) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+      }
+      for (const sec of document.querySelectorAll(".page-section")) {
+        sec.hidden = sec.id !== "page-" + page;
+      }
+    }
+
+    function formatCode(code) {
+      if (!code || code.length !== 6) return code || "";
+      return code.slice(0, 3) + " " + code.slice(3);
+    }
+
+    function splitPath(fullPath) {
+      const parts = String(fullPath || "").split(/[\\/]/).filter(Boolean);
+      const base = parts.pop() || fullPath;
+      return { base, parent: fullPath };
+    }
+
+    function deviceGlyphSvg(name) {
+      const n = String(name || "").toLowerCase();
+      if (/ipad|tablet|平板/.test(n)) {
+        return '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M11 18h2"/></svg>';
+      }
+      if (/mac|windows|pc|edge|desktop|电脑/.test(n)) {
+        return '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>';
+      }
+      return '<svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg>';
+    }
+
+    function renderAll() {
+      const hs = state.host || {};
+      const sharing = Boolean(hs.sharing);
+      const busy = Boolean(state.shareAction);
+
+      // Sidebar live status pill
+      const pill = $("sidebar-status");
+      const statusText = state.hostExited ? "本机服务已停止"
+        : state.shareAction === "resume" ? "正在恢复共享…"
+        : state.shareAction === "start" ? "正在开启共享…"
+        : state.shareAction === "stop" ? "正在结束共享…"
+        : !sharing ? "待命 · 未共享"
+        : hs.switching ? "正在切换窗口"
+        : hs.windowState === "closed" ? "共享窗口已关闭"
+        : hs.windowState === "minimized" ? "窗口已最小化"
+        : hs.windowState === "locked" ? "Windows 已锁屏"
+        : hs.onlineCount > 0 ? `正在共享 · ${hs.onlineCount} 台在线`
+        : "正在共享 · 等待连接";
+      pill.dataset.state = state.hostExited || (sharing && ["closed", "locked"].includes(hs.windowState))
+        ? "warn" : sharing ? "sharing" : "idle";
+      $("sidebar-status-text").textContent = statusText;
+
+      // Nav badges
+      const devices = Array.isArray(hs.devices) ? hs.devices : [];
+      const onlineCount = devices.filter((d) => d.online).length;
+      const devBadge = $("nav-device-count");
+      devBadge.hidden = devices.length === 0;
+      devBadge.textContent = onlineCount > 0 ? String(onlineCount) : String(devices.length);
+
+      const grants = Array.isArray(hs.grants) ? hs.grants : [];
+      const grantBadge = $("nav-grant-count");
+      grantBadge.hidden = grants.length === 0;
+      grantBadge.textContent = String(grants.length);
+
+      // Global approval banner
+      const approvalBar = $("approval-bar");
+      approvalBar.hidden = !hs.pendingOwner;
+      if (hs.pendingOwner) {
+        $("approval-text").textContent = `${hs.pendingOwner} 请求接管当前窗口控制权。`;
+      }
+
+      // Global alert banner (host exited or network selection needed)
+      const alertBar = $("alert-bar");
+      if (state.hostExited) {
+        alertBar.hidden = false;
+        alertBar.dataset.kind = "error";
+        $("alert-text").textContent = state.startupMessage || "本机服务已停止。";
+        $("btn-retry-host").hidden = false;
+        $("btn-goto-network").hidden = true;
+      } else if (!sharing && state.needsNetwork) {
+        alertBar.hidden = false;
+        alertBar.dataset.kind = "warn";
+        $("alert-text").textContent = state.interfaces.length
+          ? "检测到多个局域网连接，请到「设置」选择手机所在的局域网。"
+          : "未检测到可用局域网，连接后请在「设置」刷新网络。";
+        $("btn-retry-host").hidden = true;
+        $("btn-goto-network").hidden = false;
+      } else {
+        alertBar.hidden = true;
+      }
+
+      // Home status chip
+      const homeChip = $("home-status-chip");
+      homeChip.textContent = statusText;
+      homeChip.dataset.kind = sharing && !["closed", "locked"].includes(hs.windowState) ? "active" : "warn";
+
+      // Toggle sharing vs select view
+      $("sharing-view").hidden = !sharing;
+      $("select-view").hidden = sharing;
+
+      if (sharing) {
+        const heroChip = $("hero-state-chip");
+        heroChip.textContent = hs.switching ? "正在切换窗口"
+          : hs.windowState === "minimized" ? "窗口已最小化"
+          : hs.windowState === "closed" ? "窗口已关闭"
+          : hs.windowState === "locked" ? "已锁屏"
+          : "正在共享";
+        heroChip.dataset.kind = ["closed", "locked", "minimized"].includes(hs.windowState) ? "warn" : "active";
+        $("hero-window-title").textContent = hs.selected || "共享窗口";
+        $("hero-window-title").title = hs.selected || "";
+        $("hero-control-line").textContent = hs.ownerName
+          ? (onlineCount > 1 ? `${hs.ownerName} 正在控制 · 共 ${onlineCount} 台在线` : `${hs.ownerName} 正在控制`)
+          : (onlineCount > 0 ? `共 ${onlineCount} 台设备在线观看` : "等待手机或平板连接");
+        $("hero-switch-scope").textContent = hs.windowSwitchAllowed ? "· 允许远端切换窗口" : "· 仅操作当前窗口";
+        $("btn-stop-share").disabled = busy;
+
+        // QR & Pairing block
+        const hasCode = Boolean(hs.code);
+        const hasQr = hasCode && typeof hs.qr === "string" && hs.qr.startsWith("data:image/");
+        $("qr-box").hidden = !hasQr;
+        $("connect-card").classList.toggle("no-qr", !hasQr);
+        if (hasQr && $("qr-img").src !== hs.qr) $("qr-img").src = hs.qr;
+        $("code-row").hidden = !hasCode;
+        $("pair-code-text").textContent = formatCode(hs.code);
+        $("connect-hint").textContent = hasCode
+          ? "手机扫码或打开下方网址并输入配对码；已配对设备可直接访问地址。"
+          : devices.length
+            ? "已配对的设备可直接打开下方连接地址。如需连接新设备，点「添加设备」。"
+            : "点「添加设备」生成一次性六位配对码与二维码。";
+        $("share-url-text").textContent = hs.url || "—";
+        $("btn-copy-url").disabled = !hs.url;
+        $("btn-new-code").disabled = busy || state.pairCodeBusy;
+        $("btn-new-code").textContent = state.pairCodeBusy ? "正在生成…" : hasCode ? "换一个配对码" : "添加设备";
+        $("btn-trust-shortcut").hidden = !hs.trustRootPath;
+      } else {
+        const allowToggle = $("toggle-window-switch");
+        allowToggle.disabled = busy || !hs.captureAvailable;
+        $("btn-refresh-windows").disabled = busy;
+        $("picker-subtitle").textContent = state.shareAction === "resume" ? "正在自动查找上次共享的窗口…"
+          : state.shareAction === "start" ? "正在开启所选窗口…"
+          : !hs.captureAvailable && state.host ? "采集组件不可用，请检查运行包是否完整。"
+          : state.startupMessage || "点选下方任意应用窗口即可立即开启局域网共享。";
+        renderWindowList();
+      }
+
+      // Devices page
+      $("btn-devices-add").hidden = !sharing;
+      $("select-control-policy").value = hs.controlPolicy === "approve" ? "approve" : "direct";
+      renderDevices(devices, sharing);
+
+      // Media grants page
+      $("btn-add-file").disabled = !sharing;
+      $("btn-add-folder").disabled = !sharing;
+      renderGrants(grants);
+
+      // Settings page
+      $("select-interface").disabled = sharing || busy;
+      $("btn-refresh-net").disabled = busy;
+      $("btn-open-cert").disabled = !hs.trustRootPath;
+      $("select-audio-source").disabled = !sharing;
+      $("btn-recover-audio").disabled = !hs.muteRecovery;
+      $("audio-status-desc").textContent = hs.audioReason
+        ? hs.audioReason
+        : hs.muteRecovery ? "检测到上次未恢复的静音记录，可点击下方按钮恢复。"
+        : hs.muted ? "当前输出设备已由远端播放自动静音。"
+        : "默认跟随当前共享窗口；可单独指定某个应用进程发声。";
+
+      // Appearance prefs
+      for (const btn of $("theme-group").querySelectorAll("button[data-theme-pref]")) {
+        btn.setAttribute("aria-checked", String(btn.dataset.themePref === state.prefs.theme));
+      }
+      $("toggle-close-tray").checked = Boolean(state.prefs.closeToTray);
+      $("toggle-start-min").checked = Boolean(state.prefs.startMinimized);
+    }
+
+    function renderWindowList() {
+      const list = $("window-list");
+      const empty = $("window-empty");
+      const query = $("window-search").value.trim().toLowerCase();
+      const disabled = Boolean(state.shareAction || state.needsNetwork || !(state.host?.captureAvailable));
+      const filtered = state.windows.filter((w) => !query || String(w.title || "").toLowerCase().includes(query));
+
+      if (!filtered.length) {
+        list.replaceChildren();
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      const frag = document.createDocumentFragment();
+      for (const win of filtered) {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "window-row";
+        btn.disabled = disabled;
+        btn.innerHTML = `<span class="window-row-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" style="flex:none;opacity:.7"><rect x="3" y="4" width="18" height="15" rx="2.5"/><path d="M3 9h18"/></svg><span></span></span><span class="window-row-cta">开始共享 →</span>`;
+        btn.querySelector(".window-row-title span").textContent = win.title;
+        btn.title = win.title;
+        btn.addEventListener("click", () => startShareWindow(win));
+        li.append(btn);
+        frag.append(li);
+      }
+      list.replaceChildren(frag);
+    }
+
+    function renderDevices(devices, sharing) {
+      const list = $("device-list");
+      const empty = $("device-empty");
+      if (!devices.length) {
+        list.replaceChildren();
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      const frag = document.createDocumentFragment();
+      for (const dev of devices) {
+        const li = document.createElement("li");
+        li.className = "entity-row";
+        li.dataset.owner = String(Boolean(dev.isOwner));
+
+        const main = document.createElement("div");
+        main.className = "entity-main";
+        const icon = document.createElement("div");
+        icon.className = "card-icon" + (dev.isOwner ? " accent" : "");
+        icon.innerHTML = deviceGlyphSvg(dev.name);
+
+        const info = document.createElement("div");
+        info.className = "entity-info";
+        const nameEl = document.createElement("div");
+        nameEl.className = "entity-name";
+        nameEl.textContent = dev.name || "未命名设备";
+        const meta = document.createElement("div");
+        meta.style.display = "flex";
+        meta.style.gap = "6px";
+        meta.style.alignItems = "center";
+
+        const badge = document.createElement("span");
+        badge.className = "role-badge " + (dev.isOwner ? "owner" : dev.isPending ? "pending" : dev.online ? "online" : "");
+        badge.textContent = dev.isOwner ? "控制中" : dev.isPending ? "申请接管中" : dev.online ? "在线观看" : "离线";
+        meta.append(badge);
+        info.append(nameEl, meta);
+        main.append(icon, info);
+
+        const actions = document.createElement("div");
+        actions.className = "entity-actions";
+        if (sharing && dev.online && !dev.isOwner) {
+          const transfer = document.createElement("button");
+          transfer.type = "button";
+          transfer.className = "btn btn-primary";
+          transfer.textContent = "移交控制";
+          transfer.addEventListener("click", () => {
+            sendHost({ type: "transfer-control", id: dev.id });
+          });
+          actions.append(transfer);
+        }
+        const revoke = document.createElement("button");
+        revoke.type = "button";
+        revoke.className = "btn";
+        revoke.textContent = "撤销配对";
+        revoke.addEventListener("click", () => {
+          sendHost({ type: "revoke-device", id: dev.id });
+        });
+        actions.append(revoke);
+
+        li.append(main, actions);
+        frag.append(li);
+      }
+      list.replaceChildren(frag);
+    }
+
+    function renderGrants(grants) {
+      const list = $("grant-list");
+      const empty = $("grant-empty");
+      if (!grants.length) {
+        list.replaceChildren();
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      const frag = document.createDocumentFragment();
+      for (const item of grants) {
+        const li = document.createElement("li");
+        li.className = "entity-row";
+        const { base, parent } = splitPath(item.path);
+        const isDir = item.kind === "directory";
+
+        const main = document.createElement("div");
+        main.className = "entity-main";
+        const icon = document.createElement("div");
+        icon.className = "card-icon";
+        icon.innerHTML = isDir
+          ? '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
+          : '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>';
+
+        const info = document.createElement("div");
+        info.className = "entity-info";
+        const title = document.createElement("div");
+        title.className = "entity-name";
+        title.textContent = base;
+        const sub = document.createElement("div");
+        sub.className = "entity-sub";
+        sub.textContent = parent;
+        sub.title = parent;
+        info.append(title, sub);
+        main.append(icon, info);
+
+        const actions = document.createElement("div");
+        actions.className = "entity-actions";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn";
+        remove.textContent = "撤销授权";
+        remove.addEventListener("click", () => sendHost({ type: "revoke-grant", id: item.id }));
+        actions.append(remove);
+
+        li.append(main, actions);
+        frag.append(li);
+      }
+      list.replaceChildren(frag);
+    }
+
+    function renderSelects() {
+      // Network interfaces
+      const netSel = $("select-interface");
+      const currentNet = state.selectedNetwork;
+      netSel.replaceChildren();
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "";
+      autoOpt.textContent = state.defaultAddress ? `自动选择（${state.defaultAddress}）` : "自动选择";
+      netSel.append(autoOpt);
+      for (const iface of state.interfaces) {
+        const opt = document.createElement("option");
+        opt.value = iface.address;
+        opt.textContent = `${iface.name} · ${iface.address}`;
+        netSel.append(opt);
+      }
+      netSel.value = state.interfaces.some((i) => i.address === currentNet) ? currentNet : "";
+
+      // Speakers
+      const spkSel = $("select-speaker");
+      spkSel.replaceChildren();
+      for (const dev of state.audioDevices) {
+        const opt = document.createElement("option");
+        opt.value = dev.id;
+        opt.textContent = dev.isDefault ? `${dev.name}（默认）` : dev.name;
+        spkSel.append(opt);
+      }
+      if (state.selectedAudioDeviceId) spkSel.value = state.selectedAudioDeviceId;
+
+      // Audio source windows
+      const srcSel = $("select-audio-source");
+      const activeSrc = state.host?.audioSourceId || "";
+      srcSel.replaceChildren();
+      const followOpt = document.createElement("option");
+      followOpt.value = "";
+      followOpt.textContent = "跟随当前共享窗口";
+      srcSel.append(followOpt);
+      for (const win of state.windows) {
+        const opt = document.createElement("option");
+        opt.value = String(win.id);
+        opt.dataset.pid = String(win.pid);
+        opt.textContent = win.title;
+        srcSel.append(opt);
+      }
+      srcSel.value = activeSrc;
+    }
+
+    function startShareWindow(win) {
+      if (!win || state.shareAction || state.host?.sharing) return;
+      state.shareAction = "start";
+      state.pendingWindow = win;
+      state.startupMessage = "正在开启所选窗口…";
+      renderAll();
+      const cmd = {
+        type: "start",
+        windowId: win.id,
+        pid: win.pid,
+        allowWindowSwitch: $("toggle-window-switch").checked,
+      };
+      if (state.selectedNetwork) cmd.address = state.selectedNetwork;
+      sendHost(cmd);
+    }
+
+    // Event bindings
+    for (const btn of document.querySelectorAll(".nav-item[data-page]")) {
+      btn.addEventListener("click", () => switchPage(btn.dataset.page));
+    }
+
+    $("btn-minimize-tray").addEventListener("click", () => postIpc({ kind: "minimize-to-tray" }));
+    $("btn-refresh-windows").addEventListener("click", () => sendHost({ type: "list" }));
+    $("btn-refresh-net").addEventListener("click", () => sendHost({ type: "list" }));
+    $("window-search").addEventListener("input", renderWindowList);
+
+    $("btn-stop-share").addEventListener("click", () => {
+      if (!state.host?.sharing || state.shareAction) return;
+      state.shareAction = "stop";
+      renderAll();
+      sendHost({ type: "stop" });
+    });
+
+    $("btn-copy-url").addEventListener("click", () => {
+      const url = state.host?.url;
+      if (!url) return;
+      postIpc({ kind: "copy", text: url });
+      clearTimeout(state.copyTimer);
+      $("copy-url-label").textContent = "已复制";
+      state.copyTimer = setTimeout(() => { $("copy-url-label").textContent = "复制地址"; }, 1800);
+    });
+
+    $("btn-new-code").addEventListener("click", () => {
+      if (!state.host?.sharing || state.pairCodeBusy) return;
+      state.pairCodeBusy = true;
+      renderAll();
+      sendHost({ type: "new-code" });
+    });
+
+    $("btn-devices-add").addEventListener("click", () => {
+      switchPage("home");
+      if (state.host?.sharing && !state.host.code && !state.pairCodeBusy) {
+        state.pairCodeBusy = true;
+        renderAll();
+        sendHost({ type: "new-code" });
+      }
+    });
+
+    $("btn-trust-shortcut").addEventListener("click", () => switchPage("settings"));
+    $("btn-open-cert").addEventListener("click", () => {
+      if (state.host?.trustRootPath) postIpc({ kind: "reveal-cert", path: state.host.trustRootPath });
+    });
+
+    $("btn-approve").addEventListener("click", () => sendHost({ type: "approve" }));
+    $("btn-deny").addEventListener("click", () => sendHost({ type: "deny" }));
+    $("btn-retry-host").addEventListener("click", () => {
+      state.hostExited = false;
+      state.shareAction = "resume";
+      renderAll();
+      postIpc({ kind: "retry-host" });
+    });
+    $("btn-goto-network").addEventListener("click", () => switchPage("settings"));
+
+    $("select-control-policy").addEventListener("change", (e) => {
+      sendHost({ type: "control-policy", policy: e.target.value });
+    });
+
+    $("btn-add-file").addEventListener("click", () => postIpc({ kind: "pick-video" }));
+    $("btn-add-folder").addEventListener("click", () => postIpc({ kind: "pick-folder" }));
+
+    $("select-interface").addEventListener("change", (e) => {
+      state.selectedNetwork = e.target.value;
+      if (state.selectedNetwork && state.needsNetwork) {
+        state.needsNetwork = false;
+        const win = state.pendingWindow;
+        const resume = state.resumeAfterNetwork;
+        state.pendingWindow = null;
+        state.resumeAfterNetwork = false;
+        switchPage("home");
+        if (win) startShareWindow(win);
+        else if (resume) {
+          state.shareAction = "resume";
+          renderAll();
+          sendHost({ type: "resume", address: state.selectedNetwork });
+        }
+      }
+      renderAll();
+    });
+
+    $("select-speaker").addEventListener("change", (e) => {
+      if (e.target.value) sendHost({ type: "audio-device", id: e.target.value });
+    });
+
+    $("select-audio-source").addEventListener("change", (e) => {
+      const opt = e.target.selectedOptions[0];
+      if (!opt || !opt.value) sendHost({ type: "audio-source", pid: null });
+      else sendHost({ type: "audio-source", pid: Number(opt.dataset.pid), windowId: opt.value });
+    });
+
+    $("btn-recover-audio").addEventListener("click", () => sendHost({ type: "recover-audio" }));
+
+    $("theme-group").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-theme-pref]");
+      if (!btn) return;
+      state.prefs.theme = btn.dataset.themePref;
+      if (state.prefs.theme === "dark" || state.prefs.theme === "light") {
+        document.documentElement.dataset.theme = state.prefs.theme;
+      }
+      postIpc({ kind: "set-prefs", prefs: { theme: state.prefs.theme } });
+      renderAll();
+    });
+
+    $("toggle-close-tray").addEventListener("change", (e) => {
+      state.prefs.closeToTray = e.target.checked;
+      postIpc({ kind: "set-prefs", prefs: { closeToTray: state.prefs.closeToTray } });
+    });
+
+    $("toggle-start-min").addEventListener("change", (e) => {
+      state.prefs.startMinimized = e.target.checked;
+      postIpc({ kind: "set-prefs", prefs: { startMinimized: state.prefs.startMinimized } });
+    });
+
+    // Bridge receiver from Rust shell & host.mjs
+    window.__onDesktopEvent = (msg) => {
+      if (!msg || typeof msg !== "object") return;
+      switch (msg.type) {
+        case "ui-init":
+          if (msg.version) {
+            $("app-version").textContent = "v" + msg.version;
+            $("about-version").textContent = msg.version;
+          }
+          if (msg.prefs) state.prefs = { ...state.prefs, ...msg.prefs };
+          if (msg.panelPid) state.panelPid = msg.panelPid;
+          document.documentElement.dataset.theme = msg.dark ? "dark" : "light";
+          document.documentElement.dataset.mica = msg.mica ? "true" : "false";
+          renderAll();
+          break;
+        case "ui-theme":
+          if (msg.prefs) state.prefs = { ...state.prefs, ...msg.prefs };
+          document.documentElement.dataset.theme = msg.dark ? "dark" : "light";
+          renderAll();
+          break;
+        case "ui-toast":
+          showToast(msg.message, Boolean(msg.error));
+          break;
+        case "host-exited":
+          state.hostExited = true;
+          state.shareAction = "";
+          state.pairCodeBusy = false;
+          state.startupMessage = msg.message || "本机服务已停止。";
+          renderAll();
+          break;
+        case "notice":
+          state.shareAction = "";
+          state.pairCodeBusy = false;
+          if (msg.message) showToast(msg.message, true);
+          renderAll();
+          break;
+        case "startup":
+          if (msg.state === "restoring") {
+            if (!state.shareAction && !state.host?.sharing) state.shareAction = "resume";
+          } else if (msg.state === "sharing") {
+            state.needsNetwork = false;
+            state.resumeAfterNetwork = false;
+            state.pendingWindow = null;
+            if (state.host?.sharing) state.shareAction = "";
+          } else if (msg.state === "select" || msg.state === "error") {
+            state.needsNetwork = Boolean(msg.needsNetwork);
+            state.resumeAfterNetwork = state.needsNetwork && state.shareAction === "resume";
+            state.shareAction = "";
+            if (!state.needsNetwork) state.pendingWindow = null;
+            if (msg.state === "error" && msg.message) showToast(msg.message, true);
+          }
+          if (msg.message) state.startupMessage = msg.message;
+          renderAll();
+          break;
+        case "interfaces":
+          state.interfaces = Array.isArray(msg.interfaces) ? msg.interfaces : [];
+          state.defaultAddress = msg.defaultAddress || "";
+          if (state.defaultAddress && state.needsNetwork && !state.resumeAfterNetwork) {
+            state.needsNetwork = false;
+            state.pendingWindow = null;
+          }
+          renderSelects();
+          renderAll();
+          break;
+        case "choices":
+          state.windows = (Array.isArray(msg.windows) ? msg.windows : []).filter((w) => w && w.pid !== state.panelPid);
+          state.audioDevices = Array.isArray(msg.devices) ? msg.devices : [];
+          state.selectedAudioDeviceId = msg.selectedAudioDeviceId || "";
+          renderSelects();
+          renderAll();
+          break;
+        case "state": {
+          const prev = state.host;
+          state.host = msg;
+          state.hostExited = false;
+          if ((state.shareAction === "start" || state.shareAction === "resume") && msg.sharing) state.shareAction = "";
+          if (state.shareAction === "stop" && !msg.sharing) state.shareAction = "";
+          if (!prev || prev.code !== msg.code || prev.codeExpiresAt !== msg.codeExpiresAt || !msg.sharing) {
+            state.pairCodeBusy = false;
+          }
+          if (msg.sharing) {
+            $("toggle-window-switch").checked = Boolean(msg.windowSwitchAllowed);
+          }
+          renderSelects();
+          renderAll();
+          break;
+        }
+      }
+    };
+
+    document.addEventListener("contextmenu", (event) => {
+      if (!event.target.closest("input, textarea, .url-field, .pair-code")) {
+        event.preventDefault();
+      }
+    });
+
+    postIpc({ kind: "ui-ready" });
+  </script>
+</body>
+</html>

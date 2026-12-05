@@ -1,0 +1,38 @@
+[package]
+name = "lan-window-app"
+version = "0.1.14"
+edition = "2024"
+
+[[bin]]
+name = "LanWindowReview"
+path = "src/main.rs"
+
+[dependencies]
+muda = "0.16"
+png = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tao = "0.33"
+tray-icon = "0.20"
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Console",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }
+wry = "0.51"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "debuginfo"
